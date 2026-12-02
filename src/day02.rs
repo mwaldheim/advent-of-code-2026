@@ -9,12 +9,15 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
     // Wir wandeln jeden Buchstaben in die Position der zugehörigen Farbe um.
     let mut instructions = Vec::new();
     for (index, color) in input.trim().chars().enumerate() {
-        let position = COLORS.iter().position(|&candidate| candidate == color).ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::InvalidData,
-                format!("invalid color '{color}' at position {}", index + 1),
-            )
-        })?;
+        let position = COLORS
+            .iter()
+            .position(|&candidate| candidate == color)
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("invalid color '{color}' at position {}", index + 1),
+                )
+            })?;
         instructions.push(position);
     }
 
