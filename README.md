@@ -8,23 +8,23 @@ Meine Lösungen für [Advent of Code 2026](https://adventofcode.com/2026), gesch
 
 ## Ausführen
 
-Lege den persönlichen Input für Tag 1 unter `inputs/day01.txt` ab und starte:
+Lege den persönlichen Input für den gewünschten Tag unter `inputs/dayNN.txt` ab und starte zum Beispiel Tag 2 mit:
 
 ```sh
-cargo run -- 1
+cargo run -- 2
 ```
 
 Alternativ kann der Input-Pfad explizit angegeben werden:
 
 ```sh
-cargo run -- 1 path/to/input.txt
+cargo run -- 2 path/to/input.txt
 ```
 
 Die persönlichen Input-Dateien unter `inputs/` werden nicht versioniert.
 
 ## Lösungen ergänzen
 
-Für jeden Tag gibt es ein Modul `src/dayNN.rs`; die Tagesauswahl befindet sich in `src/lib.rs`. Die Module enthalten zunächst einen Platzhalter, bis das jeweilige Rätsel veröffentlicht ist. Ergänze beim Lösen Tests mit den Beispielen aus der Aufgabenstellung.
+Für jeden Tag gibt es ein Modul `src/dayNN.rs`; die Tagesauswahl befindet sich in `src/lib.rs`. Noch nicht bearbeitete Tage enthalten Platzhalter. Tag 2 löst beide Teile und enthält Tests mit den Beispielen aus der Aufgabenstellung. Beim Lösen weiterer Tage sollten deren Beispiele ebenfalls als Tests ergänzt werden.
 
 ## CI
 
