@@ -14,7 +14,7 @@ Lege den persönlichen Input für den gewünschten Tag unter `inputs/dayNN.txt` 
 cargo run -- 2
 ```
 
-Alternativ kann der Input-Pfad explizit angegeben werden:
+Das Programm gibt die Antworten für beide Teile aus. Alternativ kann der Input-Pfad explizit angegeben werden:
 
 ```sh
 cargo run -- 2 path/to/input.txt
