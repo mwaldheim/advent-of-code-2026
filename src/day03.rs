@@ -75,9 +75,12 @@ fn count_rotated_squares(trees: &[Vec<bool>]) -> usize {
         .iter()
         .enumerate()
         .flat_map(|(row, cells)| {
-            cells.iter().enumerate().filter_map(move |(column, &has_tree)| {
-                has_tree.then_some((column as i64, row as i64))
-            })
+            cells
+                .iter()
+                .enumerate()
+                .filter_map(move |(column, &has_tree)| {
+                    has_tree.then_some((column as i64, row as i64))
+                })
         })
         .collect();
     let tree_positions: HashSet<_> = points.iter().copied().collect();
@@ -119,6 +122,10 @@ mod tests {
         solve(map).unwrap().0
     }
 
+    fn rotated_square_count(map: &str) -> String {
+        solve(map).unwrap().1
+    }
+
     #[test]
     fn matches_part_one_examples() {
         assert_eq!(square_count("#...#\n.....\n.....\n.....\n#...#"), "1");
@@ -130,32 +137,32 @@ mod tests {
 
     #[test]
     fn matches_part_two_examples_with_rotated_squares() {
-        assert_eq!(
-            solve("#...#\n.....\n.....\n.....\n#...#").unwrap().1,
-            "1"
-        );
-        assert_eq!(solve(".#...\n....#\n.....\n#....\n...#.").unwrap().1, "1");
-        assert_eq!(solve("..#..\n.....\n#...#\n.....\n..#..").unwrap().1, "1");
-        assert_eq!(
-            solve("....#..\n.......\n#......\n.......\n......#\n.......\n..#....").unwrap().1,
-            "1"
-        );
-        assert_eq!(
-            solve("#..#..#\n.......\n.......\n#..#..#\n.......\n.......\n#..#..#").unwrap().1,
-            "6"
-        );
-        assert_eq!(
-            solve("..#....\n....#..\n.#....#\n...#...\n#....#.\n..#....\n....#..").unwrap().1,
-            "6"
-        );
-        assert_eq!(
-            solve("#.###\n.##.#\n##.##\n.#.#.\n.##.#").unwrap().1,
-            "5"
-        );
-        assert_eq!(
-            solve("#######\n#######\n#######\n#######\n#######\n#######\n#######").unwrap().1,
-            "196"
-        );
+        let examples = [
+            ("#...#\n.....\n.....\n.....\n#...#", "1"),
+            (".#...\n....#\n.....\n#....\n...#.", "1"),
+            ("..#..\n.....\n#...#\n.....\n..#..", "1"),
+            (
+                "....#..\n.......\n#......\n.......\n......#\n.......\n..#....",
+                "1",
+            ),
+            (
+                "#..#..#\n.......\n.......\n#..#..#\n.......\n.......\n#..#..#",
+                "6",
+            ),
+            (
+                "..#....\n....#..\n.#....#\n...#...\n#....#.\n..#....\n....#..",
+                "6",
+            ),
+            ("#.###\n.##.#\n##.##\n.#.#.\n.##.#", "5"),
+            (
+                "#######\n#######\n#######\n#######\n#######\n#######\n#######",
+                "196",
+            ),
+        ];
+
+        for (map, expected) in examples {
+            assert_eq!(rotated_square_count(map), expected);
+        }
     }
 
     #[test]
