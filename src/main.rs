@@ -30,6 +30,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let input = fs::read_to_string(input_path)?;
     let (part1, part2) = advent_of_code_2026::solve(day, &input)?;
-    println!("Part 1: {part1}\nPart 2: {part2}");
+    println!("Part 1: {part1}");
+    if !part2.is_empty() {
+        println!("Part 2: {part2}");
+    }
     Ok(())
 }
