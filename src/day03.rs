@@ -28,7 +28,11 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
                 _ => {
                     return Err(io::Error::new(
                         io::ErrorKind::InvalidData,
-                        format!("invalid map character at row {}, column {}", row_index + 1, column_index + 1),
+                        format!(
+                            "invalid map character at row {}, column {}",
+                            row_index + 1,
+                            column_index + 1
+                        ),
                     )
                     .into());
                 }
@@ -85,7 +89,10 @@ mod tests {
     fn matches_multiple_square_examples() {
         assert_eq!(square_count("#..#\n.##.\n.##.\n#..#"), "2");
         assert_eq!(square_count("#...#\n.....\n..#.#\n.....\n#.#.#"), "2");
-        assert_eq!(square_count("#...#..\n.......\n..#...#\n.......\n#...#..\n.......\n..#...#"), "2");
+        assert_eq!(
+            square_count("#...#..\n.......\n..#...#\n.......\n#...#..\n.......\n..#...#"),
+            "2"
+        );
         assert_eq!(square_count(".##..\n.##.#\n.....\n#.##.\n..##."), "2");
     }
 
