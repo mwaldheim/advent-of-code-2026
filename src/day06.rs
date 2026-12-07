@@ -262,9 +262,7 @@ fn invalid_input(message: impl Into<String>) -> io::Error {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        find_center, find_coordinates, parse_graph, solve, Point, PART_TWO_ANCHORS,
-    };
+    use super::{PART_TWO_ANCHORS, Point, find_center, find_coordinates, parse_graph, solve};
 
     const EXAMPLE: &str = "7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3\n";
 
