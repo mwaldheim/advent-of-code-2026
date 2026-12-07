@@ -24,7 +24,7 @@ Die persönlichen Input-Dateien unter `inputs/` werden nicht versioniert.
 
 ## Lösungen ergänzen
 
-Für jeden Tag gibt es ein Modul `src/dayNN.rs`; die Tagesauswahl befindet sich in `src/lib.rs`. Noch nicht bearbeitete Tage enthalten Platzhalter. Tag 1 bis Tag 6 lösen beide Teile; Tag 7 löst Teil 1. Die Module enthalten Tests mit Beispielen aus den Aufgabenstellungen. Beim Lösen weiterer Tage sollten deren Beispiele ebenfalls als Tests ergänzt werden.
+Für jeden Tag gibt es ein Modul `src/dayNN.rs`; die Tagesauswahl befindet sich in `src/lib.rs`. Noch nicht bearbeitete Tage enthalten Platzhalter. Tag 1 bis Tag 6 lösen beide Teile; Tag 7 löst beide Teile. Die Module enthalten Tests mit Beispielen aus den Aufgabenstellungen. Beim Lösen weiterer Tage sollten deren Beispiele ebenfalls als Tests ergänzt werden.
 
 ## CI
 
