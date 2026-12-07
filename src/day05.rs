@@ -21,12 +21,9 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
         .into());
     }
 
-    // Keep distinct values, so reaching a number by multiple button sequences
-    // only contributes it once to the final sum.
-    let mut reachable = HashSet::from([0_u128]);
+    // Part 1: explore every sequence of up to three button presses.
+    let mut reachable_in_three = HashSet::from([0_u128]);
     let mut frontier = HashSet::from([0_u128]);
-
-    // Expand only three layers: the initial screen is already included above.
     for _ in 0..3 {
         let mut next_frontier = HashSet::new();
         for &value in &frontier {
@@ -34,18 +31,26 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
                 next_frontier.insert(press_button(value, button)?);
             }
         }
-        reachable.extend(next_frontier.iter().copied());
+        reachable_in_three.extend(next_frontier.iter().copied());
         frontier = next_frontier;
     }
+    let part1 = sum_values(&reachable_in_three)?;
 
-    let sum = reachable.into_iter().try_fold(0_u128, |sum, value| {
-        sum.checked_add(value).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "reachable-value sum overflow")
-        })
-    })?;
+    // Part 2: with a four-digit limit, the state space is finite. Keep each
+    // displayed value once, and continue until no unseen value can be reached.
+    let mut reachable_unlimited = HashSet::from([0_u128]);
+    let mut frontier = vec![0_u128];
+    while let Some(value) = frontier.pop() {
+        for &button in &buttons {
+            let next = press_button_with_display_limit(value, button);
+            if reachable_unlimited.insert(next) {
+                frontier.push(next);
+            }
+        }
+    }
+    let part2 = sum_values(&reachable_unlimited)?;
 
-    // Part 2 is not implemented yet.
-    Ok((sum.to_string(), String::new()))
+    Ok((part1.to_string(), part2.to_string()))
 }
 
 fn parse_buttons(input: &str) -> Result<Vec<Button>, io::Error> {
@@ -102,77 +107,83 @@ fn invalid_button(token: &str) -> io::Error {
 }
 
 fn press_button(value: u128, button: Button) -> Result<u128, io::Error> {
+    calculate_button(value, button).ok_or_else(|| overflow_error())
+}
+
+fn press_button_with_display_limit(value: u128, button: Button) -> u128 {
+    match calculate_button(value, button) {
+        Some(result) if result <= 9_999 => result,
+        // An overflow is also necessarily more than four digits, so the
+        // microwave ignores that press just like any other oversized result.
+        _ => value,
+    }
+}
+
+fn calculate_button(value: u128, button: Button) -> Option<u128> {
     match button {
         Button::Append(digit) => {
             if value == 0 {
-                Ok(u128::from(digit))
+                Some(u128::from(digit))
             } else {
                 value
                     .checked_mul(10)
                     .and_then(|value| value.checked_add(u128::from(digit)))
-                    .ok_or_else(|| overflow_error("appending a digit"))
             }
         }
-        Button::Multiply(factor) => value
-            .checked_mul(factor)
-            .ok_or_else(|| overflow_error("multiplying")),
-        Button::Divide(divisor) => Ok(value / divisor),
-        Button::Replace(from, to) => {
-            let mut result = 0_u128;
-            for digit in value.to_string().bytes() {
-                let digit = if digit == b'0' + from {
-                    b'0' + to
-                } else {
-                    digit
-                };
-                result = result
-                    .checked_mul(10)
-                    .and_then(|result| result.checked_add(u128::from(digit - b'0')))
-                    .ok_or_else(|| overflow_error("replacing a digit"))?;
-            }
-            Ok(result)
-        }
-        Button::Octal => {
-            let mut result = 0_u128;
-            for digit in format!("{value:o}").bytes() {
-                result = result
-                    .checked_mul(10)
-                    .and_then(|result| result.checked_add(u128::from(digit - b'0')))
-                    .ok_or_else(|| overflow_error("converting to octal digits"))?;
-            }
-            Ok(result)
-        }
-        Button::Backspace => Ok(value / 10),
+        Button::Multiply(factor) => value.checked_mul(factor),
+        Button::Divide(divisor) => Some(value / divisor),
+        Button::Replace(from, to) => value.to_string().bytes().try_fold(0_u128, |result, digit| {
+            let digit = if digit == b'0' + from {
+                b'0' + to
+            } else {
+                digit
+            };
+            result
+                .checked_mul(10)?
+                .checked_add(u128::from(digit - b'0'))
+        }),
+        Button::Octal => format!("{value:o}").bytes().try_fold(0_u128, |result, digit| {
+            result
+                .checked_mul(10)?
+                .checked_add(u128::from(digit - b'0'))
+        }),
+        Button::Backspace => Some(value / 10),
     }
 }
 
-fn overflow_error(operation: &str) -> io::Error {
-    io::Error::new(
-        io::ErrorKind::InvalidData,
-        format!("value overflow while {operation}"),
-    )
+fn sum_values(values: &HashSet<u128>) -> Result<u128, io::Error> {
+    values.iter().try_fold(0_u128, |sum, &value| {
+        sum.checked_add(value)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "reachable-value sum overflow"))
+    })
+}
+
+fn overflow_error() -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, "microwave value exceeds u128")
 }
 
 #[cfg(test)]
 mod tests {
     use super::solve;
 
+    const EXAMPLE_BUTTONS: &str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+    const PROVIDED_BUTTONS: &str = "[5] [*7] [*6] [1->9] [oct] [bksp] [9] [/2] [0->8]";
+
     #[test]
-    fn matches_the_puzzle_example() {
-        assert_eq!(
-            solve("[9] [*9] [/2] [1->9] [oct] [bksp]").unwrap().0,
-            "4268"
-        );
+    fn matches_the_part_one_example() {
+        assert_eq!(solve(EXAMPLE_BUTTONS).unwrap().0, "4268");
+    }
+
+    #[test]
+    fn matches_the_part_two_example_with_four_digit_limit() {
+        assert_eq!(solve(EXAMPLE_BUTTONS).unwrap().1, "35332647");
     }
 
     #[test]
     fn calculates_the_provided_button_set() {
-        assert_eq!(
-            solve("[5] [*7] [*6] [1->9] [oct] [bksp] [9] [/2] [0->8]")
-                .unwrap()
-                .0,
-            "26904"
-        );
+        let answers = solve(PROVIDED_BUTTONS).unwrap();
+        assert_eq!(answers.0, "26904");
+        assert_eq!(answers.1, "43594368");
     }
 
     #[test]
