@@ -3,6 +3,8 @@ use std::{error::Error, io};
 
 pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
     let mut total = 0_u128;
+    let mut combined_barcode = Vec::new();
+    let mut barcode_count = 0;
 
     for (line_index, barcode) in input.lines().enumerate() {
         if barcode.is_empty() {
@@ -30,45 +32,35 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
         }
 
         total = total
-            .checked_add(minimum_instruction_count(barcode.as_bytes()))
+            .checked_add(minimum_instruction_count(barcode.as_bytes()) as u128)
             .ok_or_else(|| {
                 io::Error::new(io::ErrorKind::InvalidData, "instruction total overflow")
             })?;
+        combined_barcode.extend_from_slice(barcode.as_bytes());
+        barcode_count += 1;
     }
 
-    if total == 0 {
-        return Err(
-            io::Error::new(io::ErrorKind::InvalidData, "input must contain a barcode").into(),
-        );
+    if barcode_count == 0 {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "input must contain a barcode").into());
     }
 
-    // Teil 2 wird später ergänzt; die CLI zeigt aktuell nur Teil 1 an.
-    Ok((total.to_string(), String::new()))
+    // Für Teil 2 werden die Barcode-Zeilen ohne Zeilenumbrüche zu einem
+    // einzigen langen Barcode zusammengesetzt.
+    let part2 = minimum_instruction_count(&combined_barcode);
+    Ok((total.to_string(), part2.to_string()))
 }
 
-fn minimum_instruction_count(barcode: &[u8]) -> u128 {
-    // Eine Periode kann nie länger sein als der Barcode selbst.
+fn minimum_instruction_count(barcode: &[u8]) -> usize {
+    // Eine Periode ist gültig, wenn Zeichen an derselben Stelle jeder
+    // Wiederholung übereinstimmen. '?' passt zu jeder Farbe.
     for period in 1..=barcode.len() {
-        // Jede Position in der Wiederholung muss dieselbe bekannte Farbe haben.
-        // '?' ist unbekannt und kann daher zu jeder Farbe passen.
-        let mut pattern = vec![None; period];
-        let mut matches = true;
+        let repeats_match = barcode
+            .iter()
+            .zip(&barcode[period..])
+            .all(|(&left, &right)| left == b'?' || right == b'?' || left == right);
 
-        for (index, &color) in barcode.iter().enumerate() {
-            if color == b'?' {
-                continue;
-            }
-
-            let slot = &mut pattern[index % period];
-            if slot.is_some_and(|known_color| known_color != color) {
-                matches = false;
-                break;
-            }
-            *slot = Some(color);
-        }
-
-        if matches {
-            return period as u128;
+        if repeats_match {
+            return period;
         }
     }
 
@@ -80,14 +72,21 @@ mod tests {
     use super::solve;
 
     #[test]
-    fn matches_the_puzzle_example() {
+    fn matches_the_part_one_example() {
         let input = "rgbrgbrgbr\n?rv\no??v???y\n??bg?v??\n??b?????\n???\n";
-        assert_eq!(solve(input).unwrap(), ("16".into(), String::new()));
+        assert_eq!(solve(input).unwrap().0, "16");
+    }
+
+    #[test]
+    fn matches_the_part_two_example_after_removing_newlines() {
+        let input = "rro??\n?g\n?g???\n??r?????\n??g?\n??\nyy?v?o\n???v\nb?g??\n?y??v?or\n????r?o\n??\n?????\n?r??v?r\n";
+        assert_eq!(solve(input).unwrap().1, "16");
     }
 
     #[test]
     fn handles_single_color_and_fully_unknown_barcodes() {
         assert_eq!(solve("bbbbbb\n???\n").unwrap().0, "2");
+        assert_eq!(solve("bbbbbb\n???\n").unwrap().1, "1");
     }
 
     #[test]
