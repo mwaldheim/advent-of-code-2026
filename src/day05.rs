@@ -107,7 +107,7 @@ fn invalid_button(token: &str) -> io::Error {
 }
 
 fn press_button(value: u128, button: Button) -> Result<u128, io::Error> {
-    calculate_button(value, button).ok_or_else(|| overflow_error())
+    calculate_button(value, button).ok_or_else(overflow_error)
 }
 
 fn press_button_with_display_limit(value: u128, button: Button) -> u128 {
