@@ -41,7 +41,9 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
     }
 
     if barcode_count == 0 {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "input must contain a barcode").into());
+        return Err(
+            io::Error::new(io::ErrorKind::InvalidData, "input must contain a barcode").into(),
+        );
     }
 
     // Für Teil 2 werden die Barcode-Zeilen ohne Zeilenumbrüche zu einem
