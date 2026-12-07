@@ -31,11 +31,15 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
 
         total = total
             .checked_add(minimum_instruction_count(barcode.as_bytes()))
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "instruction total overflow"))?;
+            .ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidData, "instruction total overflow")
+            })?;
     }
 
     if total == 0 {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "input must contain a barcode").into());
+        return Err(
+            io::Error::new(io::ErrorKind::InvalidData, "input must contain a barcode").into(),
+        );
     }
 
     // Teil 2 wird später ergänzt; die CLI zeigt aktuell nur Teil 1 an.
