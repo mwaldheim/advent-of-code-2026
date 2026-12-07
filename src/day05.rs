@@ -142,19 +142,22 @@ fn calculate_button(value: u128, button: Button) -> Option<u128> {
                 .checked_mul(10)?
                 .checked_add(u128::from(digit - b'0'))
         }),
-        Button::Octal => format!("{value:o}").bytes().try_fold(0_u128, |result, digit| {
-            result
-                .checked_mul(10)?
-                .checked_add(u128::from(digit - b'0'))
-        }),
+        Button::Octal => format!("{value:o}")
+            .bytes()
+            .try_fold(0_u128, |result, digit| {
+                result
+                    .checked_mul(10)?
+                    .checked_add(u128::from(digit - b'0'))
+            }),
         Button::Backspace => Some(value / 10),
     }
 }
 
 fn sum_values(values: &HashSet<u128>) -> Result<u128, io::Error> {
     values.iter().try_fold(0_u128, |sum, &value| {
-        sum.checked_add(value)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "reachable-value sum overflow"))
+        sum.checked_add(value).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "reachable-value sum overflow")
+        })
     })
 }
 
