@@ -29,10 +29,7 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
     let rules = parse_rules(input)?;
     let (shovel_x, shovel_y) = resolve_location(&rules, "SHOVEL")?;
     let (x, y) = resolve_location(&rules, "X")?;
-    Ok((
-        format!("{shovel_x},{shovel_y}"),
-        format!("{x},{y}"),
-    ))
+    Ok((format!("{shovel_x},{shovel_y}"), format!("{x},{y}")))
 }
 
 fn parse_rules(input: &str) -> Result<Vec<Rule>, io::Error> {
@@ -202,9 +199,7 @@ fn solve_linear_system(
             Rule::At { location, .. } => {
                 add_term(&mut row, &mut rhs, location, 1, known, &indexes)?;
             }
-            Rule::Offset {
-                location, from, ..
-            } => {
+            Rule::Offset { location, from, .. } => {
                 add_term(&mut row, &mut rhs, location, 1, known, &indexes)?;
                 add_term(&mut row, &mut rhs, from, -1, known, &indexes)?;
             }
@@ -221,7 +216,10 @@ fn solve_linear_system(
 
         row[variable_count] = rhs[0];
         row[variable_count + 1] = rhs[1];
-        if row[..variable_count].iter().any(|coefficient| *coefficient != 0.0) {
+        if row[..variable_count]
+            .iter()
+            .any(|coefficient| *coefficient != 0.0)
+        {
             matrix.push(row);
         } else if rhs[0] != 0.0 || rhs[1] != 0.0 {
             return Err(invalid_input("inconsistent location instructions"));
@@ -250,6 +248,7 @@ fn solve_linear_system(
         for value in &mut matrix[pivot_row][column..] {
             *value /= pivot;
         }
+        let pivot_values = matrix[pivot_row].clone();
 
         for row_index in pivot_row + 1..matrix.len() {
             let factor = matrix[row_index][column];
@@ -258,8 +257,11 @@ fn solve_linear_system(
                 continue;
             }
             matrix[row_index][column] = 0.0;
-            for next_column in column + 1..variable_count + 2 {
-                matrix[row_index][next_column] -= factor * matrix[pivot_row][next_column];
+            for (value, pivot_value) in matrix[row_index][column + 1..]
+                .iter_mut()
+                .zip(&pivot_values[column + 1..])
+            {
+                *value -= factor * pivot_value;
             }
         }
         pivot_columns.push(column);
@@ -283,7 +285,9 @@ fn solve_linear_system(
     for &column in &pivot_columns {
         pivoted[column] = true;
     }
-    let free_columns: Vec<_> = (0..variable_count).filter(|&column| !pivoted[column]).collect();
+    let free_columns: Vec<_> = (0..variable_count)
+        .filter(|&column| !pivoted[column])
+        .collect();
     let mut sensitivities = vec![vec![0.0; free_columns.len()]; variable_count];
     for (free_index, &column) in free_columns.iter().enumerate() {
         sensitivities[column][free_index] = 1.0;
