@@ -114,7 +114,7 @@ mod tests {
 
     #[test]
     fn accepts_one_sided_connection_descriptions() {
-        let input = "1-4,6,3\n2-5,9\n3-8\n4-9\n5-6,7\n6-8\n7-8\n";
+        let input = "1-4,6,3\n2-5,9\n3-8\n4-9\n5-6,7\n6-9,8\n7-8\n";
         assert_eq!(solve(input).unwrap().0, "6");
     }
 
