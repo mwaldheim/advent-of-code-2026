@@ -53,15 +53,26 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
 }
 
 fn minimum_instruction_count(barcode: &[u8]) -> usize {
-    // Eine Periode ist gültig, wenn Zeichen an derselben Stelle jeder
-    // Wiederholung übereinstimmen. '?' passt zu jeder Farbe.
+    // Eine Periode ist gültig, wenn alle bekannten Zeichen an derselben
+    // Musterposition übereinstimmen. '?' darf jede Farbe ersetzen.
     for period in 1..=barcode.len() {
-        let repeats_match = barcode
-            .iter()
-            .zip(&barcode[period..])
-            .all(|(&left, &right)| left == b'?' || right == b'?' || left == right);
+        let mut pattern = vec![None; period];
+        let mut matches = true;
 
-        if repeats_match {
+        for (index, &color) in barcode.iter().enumerate() {
+            if color == b'?' {
+                continue;
+            }
+
+            let slot = &mut pattern[index % period];
+            if slot.is_some_and(|known_color| known_color != color) {
+                matches = false;
+                break;
+            }
+            *slot = Some(color);
+        }
+
+        if matches {
             return period;
         }
     }
