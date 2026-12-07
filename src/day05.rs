@@ -14,7 +14,11 @@ enum Button {
 pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
     let buttons = parse_buttons(input)?;
     if buttons.is_empty() {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "at least one button is required").into());
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "at least one button is required",
+        )
+        .into());
     }
 
     // Keep distinct values, so reaching a number by multiple button sequences
@@ -35,8 +39,9 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
     }
 
     let sum = reachable.into_iter().try_fold(0_u128, |sum, value| {
-        sum.checked_add(value)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "reachable-value sum overflow"))
+        sum.checked_add(value).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "reachable-value sum overflow")
+        })
     })?;
 
     // Part 2 is not implemented yet.
@@ -163,7 +168,9 @@ mod tests {
     #[test]
     fn calculates_the_provided_button_set() {
         assert_eq!(
-            solve("[5] [*7] [*6] [1->9] [oct] [bksp] [9] [/2] [0->8]").unwrap().0,
+            solve("[5] [*7] [*6] [1->9] [oct] [bksp] [9] [/2] [0->8]")
+                .unwrap()
+                .0,
             "26904"
         );
     }
