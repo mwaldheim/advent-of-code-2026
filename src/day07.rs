@@ -481,13 +481,14 @@ D is between E and B\n";
 
     #[test]
     fn finds_the_shovel_in_the_example() {
-        assert_eq!(solve(EXAMPLE).unwrap(), ("10185,13797".into(), "".into()));
+        let rules = parse_rules(EXAMPLE).unwrap();
+        assert_eq!(resolve_location(&rules, "SHOVEL").unwrap(), (10185, 13797));
     }
 
     #[test]
     fn infers_unknown_locations_from_the_reverse_of_a_relation() {
-        let input = "A is +5,-2 from SHOVEL\nA is at 15,18\n";
-        assert_eq!(solve(input).unwrap().0, "10,20");
+        let rules = parse_rules("A is +5,-2 from SHOVEL\nA is at 15,18\n").unwrap();
+        assert_eq!(resolve_location(&rules, "SHOVEL").unwrap(), (10, 20));
     }
 
     #[test]
@@ -497,6 +498,15 @@ D is between E and B\n";
         )
         .unwrap();
         assert_eq!(resolve_location(&rules, "X").unwrap(), (11, 20));
+    }
+
+    #[test]
+    fn returns_both_parts_when_both_targets_are_defined() {
+        let input = format!("{EXAMPLE}X is at 123,456\n");
+        assert_eq!(
+            solve(&input).unwrap(),
+            ("10185,13797".into(), "123,456".into())
+        );
     }
 
     #[test]
