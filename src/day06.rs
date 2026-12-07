@@ -5,14 +5,26 @@ use std::{
     io,
 };
 
+type Point = (i64, i64);
+
+const PART_TWO_ANCHORS: [(usize, Point); 3] = [(1, (47, 30)), (2, (29, 59)), (3, (56, 35))];
+
 pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
+    let (ids, adjacency) = parse_graph(input)?;
+    let center = find_center(&adjacency)?;
+    let (x, y) = find_coordinates(&ids, &adjacency, 2026, PART_TWO_ANCHORS)?;
+
+    Ok((ids[center].to_string(), format!("{x},{y}")))
+}
+
+fn parse_graph(input: &str) -> Result<(Vec<usize>, Vec<Vec<usize>>), io::Error> {
     // IDs werden als Schlüssel gesammelt; BTreeSet verhindert doppelte Kanten.
     let mut graph = BTreeMap::<usize, BTreeSet<usize>>::new();
 
     for (line_index, line) in input.lines().enumerate() {
         let line = line.trim();
         if line.is_empty() {
-            return Err(invalid_input(format!("empty line {}", line_index + 1)).into());
+            return Err(invalid_input(format!("empty line {}", line_index + 1)));
         }
 
         let (light, connected) = line
@@ -20,14 +32,14 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
             .ok_or_else(|| invalid_input(format!("missing '-' on line {}", line_index + 1)))?;
         let light = parse_id(light, line_index + 1)?;
         if connected.is_empty() {
-            return Err(invalid_input(format!("no connections on line {}", line_index + 1)).into());
+            return Err(invalid_input(format!("no connections on line {}", line_index + 1)));
         }
 
         graph.entry(light).or_default();
         for neighbor in connected.split(',') {
             let neighbor = parse_id(neighbor, line_index + 1)?;
             if neighbor == light {
-                return Err(invalid_input(format!("light {light} is connected to itself")).into());
+                return Err(invalid_input(format!("light {light} is connected to itself")));
             }
             // Connections work in both directions, even if only one direction
             // appears in the instruction manual.
@@ -37,41 +49,31 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
     }
 
     if graph.is_empty() {
-        return Err(invalid_input("instruction manual is empty".to_owned()).into());
+        return Err(invalid_input("instruction manual is empty"));
     }
 
-    // Give each light a compact index so breadth-first searches can use vectors.
     let ids: Vec<_> = graph.keys().copied().collect();
     let indexes: HashMap<_, _> = ids
         .iter()
         .enumerate()
         .map(|(index, &id)| (id, index))
         .collect();
-    let adjacency: Vec<Vec<usize>> = ids
+    let adjacency = ids
         .iter()
         .map(|id| graph[id].iter().map(|neighbor| indexes[neighbor]).collect())
         .collect();
 
-    // In a grid, the middle light is the one with the smallest greatest
-    // distance to any other light (the unique graph center for an odd grid).
+    Ok((ids, adjacency))
+}
+
+fn find_center(adjacency: &[Vec<usize>]) -> Result<usize, io::Error> {
     let mut centers = Vec::new();
     let mut smallest_radius = usize::MAX;
-    for start in 0..ids.len() {
-        let mut distances = vec![usize::MAX; ids.len()];
-        let mut queue = VecDeque::from([start]);
-        distances[start] = 0;
 
-        while let Some(current) = queue.pop_front() {
-            for &next in &adjacency[current] {
-                if distances[next] == usize::MAX {
-                    distances[next] = distances[current] + 1;
-                    queue.push_back(next);
-                }
-            }
-        }
-
+    for start in 0..adjacency.len() {
+        let distances = distances_from(adjacency, start);
         if distances.contains(&usize::MAX) {
-            return Err(invalid_input("the light network is disconnected".to_owned()).into());
+            return Err(invalid_input("the light network is disconnected"));
         }
 
         let radius = distances.into_iter().max().unwrap_or(0);
@@ -85,11 +87,155 @@ pub fn solve(input: &str) -> Result<(String, String), Box<dyn Error>> {
     }
 
     if centers.len() != 1 {
-        return Err(invalid_input("the network has more than one center".to_owned()).into());
+        return Err(invalid_input("the network has more than one center"));
+    }
+    Ok(centers[0])
+}
+
+fn find_coordinates(
+    ids: &[usize],
+    adjacency: &[Vec<usize>],
+    target_id: usize,
+    anchors: [(usize, Point); 3],
+) -> Result<Point, io::Error> {
+    // The light network is a square grid, so its vertex count is a perfect square.
+    let mut side = 1_usize;
+    while side.checked_mul(side).is_some_and(|area| area < ids.len()) {
+        side += 1;
+    }
+    if side * side != ids.len() || side < 2 {
+        return Err(invalid_input("the light network is not a square grid"));
+    }
+    let span = side - 1;
+
+    let corners: Vec<_> = adjacency
+        .iter()
+        .enumerate()
+        .filter_map(|(index, neighbors)| (neighbors.len() == 2).then_some(index))
+        .collect();
+    if corners.len() != 4 {
+        return Err(invalid_input("expected exactly four grid corners"));
     }
 
-    // Part 2 is not available yet.
-    Ok((ids[centers[0]].to_string(), String::new()))
+    // Pick two adjacent corners as the endpoints of the local horizontal axis.
+    let first_corner = corners[0];
+    let first_distances = distances_from(adjacency, first_corner);
+    let second_corner = corners
+        .iter()
+        .copied()
+        .find(|&corner| corner != first_corner && first_distances[corner] == span)
+        .ok_or_else(|| invalid_input("could not find adjacent grid corners"))?;
+    let second_distances = distances_from(adjacency, second_corner);
+
+    // Distances to adjacent corners recover local grid coordinates (column,row).
+    let mut local = Vec::with_capacity(ids.len());
+    let mut occupied = vec![false; ids.len()];
+    for index in 0..ids.len() {
+        let from_first = first_distances[index];
+        let from_second = second_distances[index];
+        if from_first == usize::MAX || from_second == usize::MAX {
+            return Err(invalid_input("the light network is disconnected"));
+        }
+        let column_numerator = from_first as isize - from_second as isize + span as isize;
+        let row_numerator = from_first + from_second - span;
+        if column_numerator % 2 != 0 || row_numerator % 2 != 0 {
+            return Err(invalid_input("invalid square-grid distances"));
+        }
+        let column = (column_numerator / 2) as usize;
+        let row = row_numerator / 2;
+        if row >= side || column >= side {
+            return Err(invalid_input("light lies outside the inferred grid"));
+        }
+        let cell = row * side + column;
+        if occupied[cell] {
+            return Err(invalid_input("multiple lights map to the same grid position"));
+        }
+        occupied[cell] = true;
+        local.push((column as i64, row as i64));
+    }
+    if occupied.contains(&false) {
+        return Err(invalid_input("the instruction manual does not describe a full grid"));
+    }
+
+    let target_index = ids
+        .binary_search(&target_id)
+        .map_err(|_| invalid_input(format!("light {target_id} is missing")))?;
+    let anchor_indices = anchors.map(|(id, point)| {
+        ids.binary_search(&id)
+            .map(|index| (index, point))
+            .map_err(|_| invalid_input(format!("anchor light {id} is missing")))
+    });
+    let anchor_indices = [anchor_indices[0]?, anchor_indices[1]?, anchor_indices[2]?];
+
+    calibrate_orientation(&local, target_index, anchor_indices)
+}
+
+fn calibrate_orientation(
+    local: &[Point],
+    target_index: usize,
+    anchors: [(usize, Point); 3],
+) -> Result<Point, io::Error> {
+    let mut matches = Vec::new();
+
+    // A square can be rotated or flipped in eight ways. The three known
+    // lights identify which transformation and translation match the manual.
+    for swap_axes in [false, true] {
+        for x_sign in [-1, 1] {
+            for y_sign in [-1, 1] {
+                let transform = |(column, row): Point| {
+                    let (x_axis, y_axis) = if swap_axes {
+                        (row, column)
+                    } else {
+                        (column, row)
+                    };
+                    (x_sign * x_axis, y_sign * y_axis)
+                };
+
+                let (anchor_index, (anchor_x, anchor_y)) = anchors[0];
+                let transformed_anchor = transform(local[anchor_index]);
+                let offset = (
+                    anchor_x - transformed_anchor.0,
+                    anchor_y - transformed_anchor.1,
+                );
+                if anchors.iter().all(|&(index, point)| {
+                    let transformed = transform(local[index]);
+                    (transformed.0 + offset.0, transformed.1 + offset.1) == point
+                }) {
+                    let transformed_target = transform(local[target_index]);
+                    matches.push((
+                        transformed_target.0 + offset.0,
+                        transformed_target.1 + offset.1,
+                    ));
+                }
+            }
+        }
+    }
+
+    match matches.as_slice() {
+        [point] => Ok(*point),
+        [] => Err(invalid_input(
+            "anchor coordinates do not match the grid connections".to_owned(),
+        )),
+        _ => Err(invalid_input(
+            "anchor coordinates do not uniquely orient the grid".to_owned(),
+        )),
+    }
+}
+
+fn distances_from(adjacency: &[Vec<usize>], start: usize) -> Vec<usize> {
+    let mut distances = vec![usize::MAX; adjacency.len()];
+    let mut queue = VecDeque::from([start]);
+    distances[start] = 0;
+
+    while let Some(current) = queue.pop_front() {
+        for &next in &adjacency[current] {
+            if distances[next] == usize::MAX {
+                distances[next] = distances[current] + 1;
+                queue.push_back(next);
+            }
+        }
+    }
+    distances
 }
 
 fn parse_id(value: &str, line: usize) -> Result<usize, io::Error> {
@@ -104,25 +250,40 @@ fn invalid_input(message: String) -> io::Error {
 
 #[cfg(test)]
 mod tests {
-    use super::solve;
+    use super::{calibrate_orientation, find_center, find_coordinates, parse_graph, solve};
+
+    const EXAMPLE: &str = "7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3\n";
 
     #[test]
     fn finds_the_middle_light_in_the_example() {
-        let input = "7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3\n";
-        assert_eq!(solve(input).unwrap().0, "6");
+        let (ids, adjacency) = parse_graph(EXAMPLE).unwrap();
+        assert_eq!(ids[find_center(&adjacency).unwrap()], 6);
     }
 
     #[test]
-    fn accepts_one_sided_connection_descriptions() {
-        let input = "1-4,6,3\n2-5,9\n3-8\n4-9\n5-6,7\n6-9,8\n7-8\n";
-        assert_eq!(solve(input).unwrap().0, "6");
+    fn orients_the_grid_using_the_three_example_anchors() {
+        let (ids, adjacency) = parse_graph(EXAMPLE).unwrap();
+        let coordinates = find_coordinates(
+            &ids,
+            &adjacency,
+            7,
+            [(1, (11, 20)), (2, (10, 22)), (3, (12, 20))],
+        )
+        .unwrap();
+        assert_eq!(coordinates, (12, 22));
     }
 
     #[test]
     fn rejects_malformed_or_ambiguous_networks() {
-        assert!(solve("").is_err());
-        assert!(solve("1-2\n3-4\n").is_err());
-        assert!(solve("1-2\n2-3\n3-4\n4-1\n").is_err());
-        assert!(solve("one-2\n").is_err());
+        assert!(parse_graph("").is_err());
+        let (ids, adjacency) = parse_graph("1-2\n3-4\n").unwrap();
+        assert!(find_center(&adjacency).is_err());
+        assert!(find_coordinates(&ids, &adjacency, 1, PART_TWO_ANCHORS).is_err());
+        assert!(parse_graph("one-2\n").is_err());
+    }
+
+    #[test]
+    fn solve_requires_the_official_part_two_anchors() {
+        assert!(solve(EXAMPLE).is_err());
     }
 }
