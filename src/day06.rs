@@ -172,14 +172,12 @@ fn find_coordinates(
     let target_index = ids
         .binary_search(&target_id)
         .map_err(|_| invalid_input(format!("light {target_id} is missing")))?;
-    let anchor_indices = anchors.map(|(id, point)| {
+    let [first, second, third] = anchors.map(|(id, point)| {
         ids.binary_search(&id)
             .map(|index| (index, point))
             .map_err(|_| invalid_input(format!("anchor light {id} is missing")))
     });
-    let anchor_indices = [anchor_indices[0]?, anchor_indices[1]?, anchor_indices[2]?];
-
-    calibrate_orientation(&local, target_index, anchor_indices)
+    calibrate_orientation(&local, target_index, [first?, second?, third?])
 }
 
 fn calibrate_orientation(
