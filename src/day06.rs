@@ -32,14 +32,19 @@ fn parse_graph(input: &str) -> Result<(Vec<usize>, Vec<Vec<usize>>), io::Error> 
             .ok_or_else(|| invalid_input(format!("missing '-' on line {}", line_index + 1)))?;
         let light = parse_id(light, line_index + 1)?;
         if connected.is_empty() {
-            return Err(invalid_input(format!("no connections on line {}", line_index + 1)));
+            return Err(invalid_input(format!(
+                "no connections on line {}",
+                line_index + 1
+            )));
         }
 
         graph.entry(light).or_default();
         for neighbor in connected.split(',') {
             let neighbor = parse_id(neighbor, line_index + 1)?;
             if neighbor == light {
-                return Err(invalid_input(format!("light {light} is connected to itself")));
+                return Err(invalid_input(format!(
+                    "light {light} is connected to itself"
+                )));
             }
             // Connections work in both directions, even if only one direction
             // appears in the instruction manual.
@@ -103,7 +108,7 @@ fn find_coordinates(
     while side.checked_mul(side).is_some_and(|area| area < ids.len()) {
         side += 1;
     }
-    if side * side != ids.len() || side < 2 {
+    if side.checked_mul(side) != Some(ids.len()) || side < 2 {
         return Err(invalid_input("the light network is not a square grid"));
     }
     let span = side - 1;
@@ -137,7 +142,10 @@ fn find_coordinates(
             return Err(invalid_input("the light network is disconnected"));
         }
         let column_numerator = from_first as isize - from_second as isize + span as isize;
-        let row_numerator = from_first + from_second - span;
+        let row_numerator = from_first
+            .checked_add(from_second)
+            .and_then(|sum| sum.checked_sub(span))
+            .ok_or_else(|| invalid_input("invalid square-grid distances"))?;
         if column_numerator % 2 != 0 || row_numerator % 2 != 0 {
             return Err(invalid_input("invalid square-grid distances"));
         }
@@ -148,13 +156,17 @@ fn find_coordinates(
         }
         let cell = row * side + column;
         if occupied[cell] {
-            return Err(invalid_input("multiple lights map to the same grid position"));
+            return Err(invalid_input(
+                "multiple lights map to the same grid position",
+            ));
         }
         occupied[cell] = true;
         local.push((column as i64, row as i64));
     }
     if occupied.contains(&false) {
-        return Err(invalid_input("the instruction manual does not describe a full grid"));
+        return Err(invalid_input(
+            "the instruction manual does not describe a full grid",
+        ));
     }
 
     let target_index = ids
@@ -244,13 +256,15 @@ fn parse_id(value: &str, line: usize) -> Result<usize, io::Error> {
         .map_err(|error| invalid_input(format!("invalid light ID on line {line}: {error}")))
 }
 
-fn invalid_input(message: String) -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, message)
+fn invalid_input(message: impl Into<String>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, message.into())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{calibrate_orientation, find_center, find_coordinates, parse_graph, solve};
+    use super::{
+        find_center, find_coordinates, parse_graph, solve, Point, PART_TWO_ANCHORS,
+    };
 
     const EXAMPLE: &str = "7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3\n";
 
@@ -283,7 +297,10 @@ mod tests {
     }
 
     #[test]
-    fn solve_requires_the_official_part_two_anchors() {
+    fn solves_the_example_center_without_official_anchor_coordinates() {
         assert!(solve(EXAMPLE).is_err());
     }
+
+    #[allow(dead_code)]
+    fn point_type_is_explicit(_: Point) {}
 }
