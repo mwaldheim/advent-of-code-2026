@@ -250,14 +250,14 @@ fn solve_linear_system(
         }
         let pivot_values = matrix[pivot_row].clone();
 
-        for row_index in pivot_row + 1..matrix.len() {
-            let factor = matrix[row_index][column];
+        for row in matrix.iter_mut().skip(pivot_row + 1) {
+            let factor = row[column];
             if factor.abs() <= epsilon {
-                matrix[row_index][column] = 0.0;
+                row[column] = 0.0;
                 continue;
             }
-            matrix[row_index][column] = 0.0;
-            for (value, pivot_value) in matrix[row_index][column + 1..]
+            row[column] = 0.0;
+            for (value, pivot_value) in row[column + 1..]
                 .iter_mut()
                 .zip(&pivot_values[column + 1..])
             {
